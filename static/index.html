@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RL Agent Lab</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>RL <span>Agent Lab</span></h1>
+  <nav>
+    <button data-page="train" class="active">Train</button>
+    <button data-page="watch">Watch</button>
+    <button data-page="compare">Compare</button>
+    <button data-page="learn">How it works</button>
+  </nav>
+</header>
+<main>
+  <!-- ============================ TRAIN ============================ -->
+  <section id="page-train" class="page active">
+    <div class="grid2">
+      <div class="card">
+        <h2>Configure</h2>
+        <label for="algo">Algorithm</label>
+        <select id="algo"></select>
+        <div id="params" class="params"></div>
+        <div class="row">
+          <button id="start" class="btn">Start training</button>
+          <button id="stop" class="btn danger" disabled>Stop</button>
+        </div>
+        <p class="muted" id="train-msg"></p>
+      </div>
+      <div class="card">
+        <h2>Live training</h2>
+        <div class="stats">
+          <div class="stat"><div class="k">Episode</div><div class="v" id="s-ep">–</div></div>
+          <div class="stat"><div class="k">Return</div><div class="v" id="s-rew">–</div></div>
+          <div class="stat"><div class="k">Avg (100)</div><div class="v" id="s-avg">–</div></div>
+          <div class="stat"><div class="k">Epsilon</div><div class="v" id="s-eps">–</div></div>
+          <div class="stat"><div class="k">Loss</div><div class="v" id="s-loss">–</div></div>
+          <div class="stat"><div class="k">Time (s)</div><div class="v" id="s-time">–</div></div>
+        </div>
+        <canvas id="train-chart" height="320"></canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h2>Jobs</h2>
+      <table><thead><tr><th>ID</th><th>Algorithm</th><th>Status</th><th>Episodes</th><th>Avg (100)</th><th>Time</th></tr></thead>
+        <tbody id="jobs"></tbody></table>
+    </div>
+  </section>
+
+  <!-- ============================ WATCH ============================ -->
+  <section id="page-watch" class="page">
+    <div class="cols2">
+      <div class="card">
+        <h2>CartPole</h2>
+        <label for="cp-source">Policy</label>
+        <select id="cp-source"></select>
+        <div class="row">
+          <button id="cp-run" class="btn">Run episode</button>
+          <span class="muted" id="cp-info"></span>
+        </div>
+        <canvas id="cp-canvas" height="300" style="margin-top:12px"></canvas>
+      </div>
+      <div class="card">
+        <h2>GridWorld Q-values</h2>
+        <label for="gw-source">Agent</label>
+        <select id="gw-source"></select>
+        <div class="row">
+          <label style="margin:0"><input type="checkbox" id="gw-slip"> slippery (fresh agent only)</label>
+          <button id="gw-load" class="btn">Load</button>
+          <button id="gw-anim" class="btn secondary">Animate path</button>
+        </div>
+        <p class="muted" id="gw-info"></p>
+        <canvas id="gw-canvas" height="480"></canvas>
+        <p class="muted">Each cell is split into 4 triangles (up/right/down/left) coloured by Q(s,a);
+          the arrow is the greedy action argmax<sub>a</sub> Q(s,a).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ COMPARE ============================ -->
+  <section id="page-compare" class="page">
+    <div class="grid2">
+      <div class="card">
+        <h2>Head-to-head on CartPole</h2>
+        <label><input type="checkbox" class="cmp-algo" value="dqn" checked> DQN</label>
+        <label><input type="checkbox" class="cmp-algo" value="reinforce" checked> REINFORCE + baseline</label>
+        <label for="cmp-eps">Episodes each</label>
+        <input id="cmp-eps" type="number" value="400" min="10">
+        <div class="row"><button id="cmp-run" class="btn">Run comparison</button></div>
+        <p class="muted" id="cmp-msg">Same seed and episode budget for both. Curves show the 100-episode moving average.</p>
+      </div>
+      <div class="card">
+        <h2>Your comparison</h2>
+        <canvas id="cmp-chart" height="300"></canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h2>Reference runs (recorded by train_checkpoint.py)</h2>
+      <canvas id="ref-chart" height="300"></canvas>
+      <table style="margin-top:12px"><thead><tr><th>Run</th><th>Episodes</th><th>Train time (s)</th>
+        <th>First ep. avg ≥ 195</th><th>Best avg (100)</th><th>Greedy eval, 100 eps</th></tr></thead>
+        <tbody id="ref-table"></tbody></table>
+    </div>
+  </section>
+
+  <!-- ============================ HOW IT WORKS ============================ -->
+  <section id="page-learn" class="page">
+    <div class="card prose">
+      <h3>1. Markov Decision Processes</h3>
+      <p>An MDP is a tuple (S, A, P, R, γ): states, actions, transition probabilities P(s'|s,a),
+        rewards R(s,a) and a discount γ ∈ [0,1). An agent follows a policy π(a|s) and wants to maximise
+        the expected <b>return</b>:</p>
+      <code class="formula">G_t = r_t + γ·r_{t+1} + γ²·r_{t+2} + …</code>
+      <p>CartPole: state = (x, ẋ, θ, θ̇), actions = push left/right, +1 per step alive, max 500.
+        GridWorld: state = cell index, 4 moves, −0.01 per step, +1 at the goal.</p>
+
+      <h3>2. Value functions and the Bellman equation</h3>
+      <p>Q<sup>π</sup>(s,a) is the expected return after taking a in s and then following π.
+        The optimal Q satisfies the Bellman optimality equation:</p>
+      <code class="formula">Q*(s,a) = E[ r + γ · max_a' Q*(s',a') ]</code>
+      <p>If the episode <i>terminates</i> at s' the future term is 0. If it is only <i>truncated</i>
+        (time limit) we still bootstrap — that is why the environments return both flags.</p>
+
+      <h3>3. Tabular Q-learning</h3>
+      <p>Turn the Bellman equation into an update, using one sampled transition at a time:</p>
+      <code class="formula">Q(s,a) ← Q(s,a) + α · [ r + γ·max_a' Q(s',a') − Q(s,a) ]
+                         └──────── TD error δ ────────┘</code>
+      <p>Behaviour is ε-greedy (random action with probability ε, decayed over time) so every action keeps
+        being tried, but the max makes the update learn the greedy policy — it is <b>off-policy</b>.</p>
+
+      <h3>4. DQN: why replay buffer + target network</h3>
+      <p>CartPole's state is continuous, so we replace the table by a neural network Q(s,·;θ) and
+        minimise the Huber loss between Q(s,a;θ) and the target</p>
+      <code class="formula">y = r + γ · (1 − done) · Q(s', argmax_a' Q(s',a';θ); θ⁻)     (Double DQN)</code>
+      <p><b>Experience replay</b>: consecutive transitions are highly correlated; training on them in order
+        breaks the i.i.d. assumption of SGD and makes the network forget. Sampling random mini-batches from a
+        buffer of past transitions decorrelates them and reuses each sample many times.</p>
+      <p><b>Target network</b> θ⁻: if the target used the same weights we are updating, every step would move
+        the target too ("chasing your own tail"), which diverges easily. A copy refreshed every N steps keeps
+        the regression target fixed for a while. <b>Double DQN</b> lets the online net choose a' and the target
+        net evaluate it, reducing the over-estimation caused by max over noisy estimates.</p>
+      <p>Backprop is written by hand: for z = aW + b, ∂L/∂W = aᵀ·∂L/∂z, ∂L/∂a = ∂L/∂z·Wᵀ, and ReLU passes gradient
+        only where its input was positive. Only the Q-value of the taken action receives gradient.</p>
+
+      <h3>5. Policy gradient (REINFORCE)</h3>
+      <p>Instead of learning values, parameterise the policy π(a|s;θ) directly (softmax over logits) and
+        follow the gradient of expected return:</p>
+      <code class="formula">∇J(θ) = E[ Σ_t ∇ log π(a_t|s_t;θ) · G_t ]</code>
+      <p>For a softmax policy, ∂(−log π(a|s))/∂logits = π(·|s) − onehot(a), which is what the code feeds into backprop.
+        It is <b>on-policy</b>: each update uses one fresh episode, then the data is thrown away.</p>
+
+      <h3>6. Baselines and advantage</h3>
+      <p>G_t is very noisy. Subtracting any baseline b(s_t) that does not depend on the action keeps the gradient
+        unbiased (because E[∇ log π] = 0) but can cut its variance a lot. Using a learned value V(s_t) gives the
+        <b>advantage</b>:</p>
+      <code class="formula">A_t = G_t − V(s_t)        "how much better than usual was this action?"</code>
+      <p>V is trained by regression (MSE) toward G_t. Advantages are also normalised per episode for a stable step size.</p>
+    </div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<style>body{margin:0;font:14px system-ui,sans-serif}canvas{width:100%;height:240px;display:block;background:#f8fafc;border-radius:8px}</style>
+<canvas id="c" role="img" aria-label="A cart moving left and right to keep a pole upright"></canvas>
+<script>
+const states = __STATES__, canvas = document.getElementById('c'), g = canvas.getContext('2d');
+let start = null;
+function draw(now) {
+  if (start === null) start = now;
+  const i = Math.min(states.length - 1, Math.floor((now - start) / 20)); // 50 steps a second, as in the physics
+  const w = canvas.clientWidth, h = 240, d = devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * d)) { canvas.width = Math.round(w * d); canvas.height = h * d; }
+  g.setTransform(d, 0, 0, d, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const x = w / 2 + states[i][0] * (w / 5.2), y = 190, a = states[i][1];
+  g.strokeStyle = '#94a3b8'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(0, y + 12); g.lineTo(w, y + 12); g.stroke();
+  g.fillStyle = '#1e3a8a'; g.fillRect(x - 28, y - 12, 56, 24);
+  g.strokeStyle = '#d97706'; g.lineWidth = 8; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + Math.sin(a) * 130, y - 12 - Math.cos(a) * 130); g.stroke();
+  g.fillStyle = '#334155'; g.fillText('Step ' + i, 12, 22);
+  if (i < states.length - 1) requestAnimationFrame(draw);
+  else if (i < 500) g.fillText('The pole fell', 12, 42);
+}
+requestAnimationFrame(draw);
+</script>
